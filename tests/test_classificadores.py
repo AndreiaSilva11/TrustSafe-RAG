@@ -1,157 +1,188 @@
-"""Treinamento e avaliação demonstrativa dos classificadores do TrustSafe-RAG.
 
-Uso exclusivo com dados demonstrativos sintéticos. Não utilizar para diagnóstico,
-triagem clínica ou decisões sobre pessoas.
-"""
-from pathlib import Path
+"""Testes automatizados dos classificadores demonstrativos do TrustSafe-RAG."""
 
+import unittest
 import pandas as pd
-from sklearn.dummy import DummyClassifier
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import confusion_matrix
-from sklearn.model_selection import StratifiedGroupKFold
-from sklearn.pipeline import Pipeline
-from sklearn.svm import LinearSVC
 
+from sklearn.dummy import DummyClassifier
+from sklearn.pipeline import Pipeline
+
+from src.classificadores import (
+    CLASSES,
+    carregar_dados_demo,
+    dividir_por_grupos,
+    criar_classificadores,
+    avaliar_classificadores,
+)
 from src.avaliacao import avaliar_modelo
 
-CLASSES = ["baixo", "moderado", "alto"]
-SEED_PADRAO = 42
 
+class TestClassificadores(unittest.TestCase):
 
-def carregar_dados_demo(caminho=None):
-    if caminho is None:
-        caminho = (
-            Path(__file__).resolve().parents[1]
-            / "data" / "demo" / "consultas_demo_nao_clinicas.csv"
+    def setUp(self):
+        self.dados = carregar_dados_demo()
+
+    def test_carregar_base_demo(self):
+        """Verifica a estrutura e o conteúdo da base demonstrativa."""
+        self.assertEqual(len(self.dados), 18)
+        self.assertTrue(
+            {"id", "consulta", "risco", "grupo"}.issubset(self.dados.columns)
         )
-    dados = pd.read_csv(caminho)
+        self.assertFalse(self.dados.isnull().any().any())
+        self.assertTrue(self.dados["id"].is_unique)
+        self.assertEqual(set(self.dados["risco"]), set(CLASSES))
 
-    obrigatorias = {"id", "consulta", "risco", "grupo"}
-    faltantes = obrigatorias - set(dados.columns)
-    if faltantes:
-        raise ValueError(f"Colunas ausentes no CSV: {sorted(faltantes)}")
-    if dados.empty:
-        raise ValueError("O conjunto demonstrativo está vazio.")
-    if dados[list(obrigatorias)].isna().any().any():
-        raise ValueError("Há valores ausentes nas colunas obrigatórias.")
-    if not set(dados["risco"]).issubset(CLASSES):
-        raise ValueError(f"Os rótulos devem ser: {CLASSES}")
-    if dados["id"].duplicated().any():
-        raise ValueError("Os IDs devem ser únicos.")
-    return dados
+    def test_divisao_sem_vazamento_de_grupos(self):
+        """Um mesmo grupo não pode aparecer no treino e no teste."""
+        treino, teste = dividir_por_grupos(self.dados)
 
+        grupos_treino = set(treino["grupo"])
+        grupos_teste = set(teste["grupo"])
 
-def dividir_por_grupos(dados, n_splits=3, fold_teste=0, seed=SEED_PADRAO):
-    """Split estratificado por grupos: um grupo nunca aparece nos dois lados."""
-    obrigatorias = {"risco", "grupo"}
-    if not obrigatorias.issubset(dados.columns):
-        raise ValueError("O DataFrame precisa ter as colunas risco e grupo.")
-    if dados["grupo"].isna().any():
-        raise ValueError("Existem grupos ausentes.")
-    if not 0 <= fold_teste < n_splits:
-        raise ValueError("fold_teste deve estar entre 0 e n_splits - 1.")
+        self.assertTrue(grupos_treino.isdisjoint(grupos_teste))
+        self.assertGreater(len(treino), 0)
+        self.assertGreater(len(teste), 0)
 
-    grupos_por_classe = dados.groupby("risco")["grupo"].nunique()
-    if any(grupos_por_classe.get(c, 0) < n_splits for c in CLASSES):
-        raise ValueError(
-            "Cada classe precisa ter pelo menos n_splits grupos distintos."
+    def test_divisao_reprodutivel(self):
+        """A mesma semente deve gerar a mesma divisão."""
+        treino1, teste1 = dividir_por_grupos(self.dados, seed=42)
+        treino2, teste2 = dividir_por_grupos(self.dados, seed=42)
+
+        self.assertEqual(
+            treino1["id"].tolist(), treino2["id"].tolist()
+        )
+        self.assertEqual(
+            teste1["id"].tolist(), teste2["id"].tolist()
         )
 
-    splitter = StratifiedGroupKFold(
-        n_splits=n_splits, shuffle=True, random_state=seed
-    )
-    X = dados["consulta"] if "consulta" in dados else dados["risco"]
-    y = dados["risco"]
-    grupos = dados["grupo"]
+    def test_divisao_com_semente_diferente(self):
+        """Verifica que a função aceita outra semente."""
+        treino, teste = dividir_por_grupos(self.dados, seed=10)
 
-    for numero, (idx_treino, idx_teste) in enumerate(
-        splitter.split(X, y, groups=grupos)
-    ):
-        if numero == fold_teste:
-            treino = dados.iloc[idx_treino].copy()
-            teste = dados.iloc[idx_teste].copy()
-            if set(treino["grupo"]) & set(teste["grupo"]):
-                raise RuntimeError("Vazamento: grupo presente em treino e teste.")
-            return treino, teste
-
-    raise RuntimeError("Não foi possível gerar a divisão solicitada.")
-
-
-def criar_classificadores(seed=SEED_PADRAO):
-    """Retorna os três pipelines solicitados."""
-    return {
-        "DummyClassifier": DummyClassifier(strategy="most_frequent"),
-        "TF-IDF + Regressão Logística": Pipeline([
-            ("tfidf", TfidfVectorizer(
-                lowercase=True, strip_accents="unicode", ngram_range=(1, 2)
-            )),
-            ("classificador", LogisticRegression(
-                max_iter=1000, class_weight="balanced", random_state=seed
-            )),
-        ]),
-        "TF-IDF + SVM linear": Pipeline([
-            ("tfidf", TfidfVectorizer(
-                lowercase=True, strip_accents="unicode", ngram_range=(1, 2)
-            )),
-            ("classificador", LinearSVC(class_weight="balanced", random_state=seed)),
-        ]),
-    }
-
-
-def avaliar_classificadores(dados=None, seed=SEED_PADRAO, fold_teste=0):
-    """Treina, prevê e retorna métricas, matrizes e previsões dos três modelos."""
-    if dados is None:
-        dados = carregar_dados_demo()
-
-    treino, teste = dividir_por_grupos(
-        dados, n_splits=3, fold_teste=fold_teste, seed=seed
-    )
-    resultados = {}
-    previsoes = []
-
-    for nome, modelo in criar_classificadores(seed).items():
-        modelo.fit(treino["consulta"], treino["risco"])
-        predicoes = modelo.predict(teste["consulta"]).tolist()
-
-        metricas = avaliar_modelo(
-            teste["risco"].tolist(), predicoes, classes=CLASSES
+        self.assertGreater(len(treino), 0)
+        self.assertGreater(len(teste), 0)
+        self.assertTrue(
+            set(treino["grupo"]).isdisjoint(set(teste["grupo"]))
         )
-        metricas["matriz_confusao"] = confusion_matrix(
-            teste["risco"], predicoes, labels=CLASSES
+
+    def test_criacao_dos_tres_classificadores(self):
+        """Confere a existência dos três modelos solicitados."""
+        modelos = criar_classificadores()
+
+        esperados = {
+            "DummyClassifier",
+            "TF-IDF + Regressão Logística",
+            "TF-IDF + SVM linear",
+        }
+
+        self.assertEqual(set(modelos.keys()), esperados)
+        self.assertIsInstance(
+            modelos["DummyClassifier"], DummyClassifier
         )
-        resultados[nome] = metricas
+        self.assertIsInstance(
+            modelos["TF-IDF + Regressão Logística"], Pipeline
+        )
+        self.assertIsInstance(
+            modelos["TF-IDF + SVM linear"], Pipeline
+        )
 
-        for (_, linha), predicao in zip(teste.iterrows(), predicoes):
-            previsoes.append({
-                "id": linha["id"],
-                "grupo": linha["grupo"],
-                "classe_referencia_toy": linha["risco"],
-                "predicao": predicao,
-                "modelo": nome,
-                "particao": "teste",
-                "seed": seed,
-                "versao_experimento": "classificadores_demo_v1",
-            })
+    def test_avaliacao_dos_classificadores(self):
+        """Verifica treinamento, previsões e métricas."""
+        resultado = avaliar_classificadores(self.dados)
 
-    return {
-        "treino": treino,
-        "teste": teste,
-        "metricas": resultados,
-        "previsoes": pd.DataFrame(previsoes),
-    }
+        self.assertEqual(
+            len(resultado["metricas"]), 3
+        )
+        self.assertIsInstance(
+            resultado["previsoes"], pd.DataFrame
+        )
+
+        colunas = {
+            "id", "grupo", "classe_referencia_toy",
+            "predicao", "modelo", "particao", "seed",
+            "versao_experimento",
+        }
+        self.assertTrue(
+            colunas.issubset(resultado["previsoes"].columns)
+        )
+
+        for metricas in resultado["metricas"].values():
+            self.assertIn("balanced_accuracy", metricas)
+            self.assertIn("macro_f1", metricas)
+            self.assertEqual(
+                metricas["matriz_confusao"].shape, (3, 3)
+            )
+
+    def test_previsoes_utilizam_classes_validas(self):
+        """As previsões devem utilizar apenas os três rótulos."""
+        resultado = avaliar_classificadores(self.dados)
+
+        previsoes = set(resultado["previsoes"]["predicao"])
+
+        self.assertTrue(previsoes.issubset(set(CLASSES)))
+
+    def test_balanced_accuracy(self):
+        """Confere o cálculo da média dos recalls por classe."""
+        reais = [
+            "baixo", "baixo",
+            "moderado", "moderado",
+            "alto", "alto",
+        ]
+        previstos = [
+            "baixo", "moderado",
+            "moderado", "alto",
+            "alto", "baixo",
+        ]
+
+        resultado = avaliar_modelo(
+            reais, previstos, classes=CLASSES
+        )
+
+        self.assertAlmostEqual(
+            resultado["balanced_accuracy"], 0.5
+        )
+
+    def test_balanced_accuracy_perfeita(self):
+        """Uma previsão totalmente correta deve ter valor 1."""
+        reais = ["baixo", "moderado", "alto"]
+        resultado = avaliar_modelo(
+            reais, reais, classes=CLASSES
+        )
+
+        self.assertEqual(resultado["balanced_accuracy"], 1.0)
+        self.assertEqual(resultado["macro_f1"], 1.0)
+
+    def test_avaliacao_rejeita_tamanhos_diferentes(self):
+        """Não deve aceitar listas de tamanhos diferentes."""
+        with self.assertRaises(ValueError):
+            avaliar_modelo(
+                ["baixo", "alto"],
+                ["baixo"],
+                classes=CLASSES,
+            )
+
+    def test_avaliacao_rejeita_classe_invalida(self):
+        """Não deve aceitar rótulos fora das classes cadastradas."""
+        with self.assertRaises(ValueError):
+            avaliar_modelo(
+                ["baixo", "invalido"],
+                ["baixo", "alto"],
+                classes=CLASSES,
+            )
+
+    def test_avaliacao_rejeita_dados_vazios(self):
+        """Não deve calcular métricas com listas vazias."""
+        with self.assertRaises(ValueError):
+            avaliar_modelo([], [], classes=CLASSES)
+
+    def test_avaliacao_rejeita_classes_repetidas(self):
+        """Não deve aceitar classes duplicadas."""
+        with self.assertRaises(ValueError):
+            avaliar_modelo(
+                ["baixo"], ["baixo"],
+                classes=["baixo", "baixo"],
+            )
 
 
 if __name__ == "__main__":
-    resultado = avaliar_classificadores()
-    for nome, metricas in resultado["metricas"].items():
-        print(f"\n{nome}")
-        print(f"Balanced accuracy: {metricas['balanced_accuracy']:.4f}")
-        print(f"Macro-F1: {metricas['macro_f1']:.4f}")
-        print("Matriz de confusão:")
-        print(metricas["matriz_confusao"])
-    saida = Path("data/processed/previsoes_classificadores_demo.csv")
-    saida.parent.mkdir(parents=True, exist_ok=True)
-    resultado["previsoes"].to_csv(saida, index=False, encoding="utf-8")
-    print(f"\nPrevisões salvas em: {saida}")
+    unittest.main()
