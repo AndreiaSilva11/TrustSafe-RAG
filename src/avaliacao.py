@@ -1,3 +1,4 @@
+
 import numpy as np
 import random
 
@@ -54,9 +55,16 @@ def avaliar_modelo(y_real, y_previsto, classes=("A", "B", "C")):
     macro_f1 = float(np.mean(f1))
     balanced_accuracy = float(np.mean(recall))
 
-    erros_prioritarios = (
-        matriz[indices["C"], indices["A"]]
+    # Compatibilidade com a Semana 3: classe C classificada como A.
+    erros_prioritarios_C_para_A = (
+        int(matriz[indices["C"], indices["A"]])
         if "C" in indices and "A" in indices else 0
+    )
+
+    # Métrica da Semana 4: classe alto classificada como baixo.
+    erros_prioritarios_alto_para_baixo = (
+        int(matriz[indices["alto"], indices["baixo"]])
+        if "alto" in indices and "baixo" in indices else 0
     )
 
     return {
@@ -67,7 +75,8 @@ def avaliar_modelo(y_real, y_previsto, classes=("A", "B", "C")):
         "f1_por_classe": f1,
         "macro_f1": macro_f1,
         "balanced_accuracy": balanced_accuracy,
-        "erros_prioritarios_C_para_A": int(erros_prioritarios)
+        "erros_prioritarios_C_para_A": erros_prioritarios_C_para_A,
+        "erros_prioritarios_alto_para_baixo": erros_prioritarios_alto_para_baixo,
     }
 
 
