@@ -129,6 +129,8 @@ def avaliar_splits(dados, n_splits=3, seed=SEED_PADRAO):
         resultados.append({
             "fold": numero,
             "seed": seed,
+            "distribuicao_treino": treino["risco"].value_counts().reindex(CLASSES, fill_value=0).to_dict(),
+            "distribuicao_teste": teste["risco"].value_counts().reindex(CLASSES, fill_value=0).to_dict(),
             "ids_treino": treino["id"].tolist(),
             "ids_teste": teste["id"].tolist(),
             "grupos_treino": sorted(treino["grupo"].unique().tolist()),
