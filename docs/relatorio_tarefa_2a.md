@@ -1,119 +1,178 @@
-# Relatório Técnico — Tarefa 2A
+# Relatório Técnico — Semana 3 e Tarefa 2A
 
-## Split Reproduzível, Auditoria de Procedência e Testes Automatizados
+## 1. Semana 3 — Avaliação dos classificadores
 
-### 1. Objetivo
+Na Semana 3, foi desenvolvida uma etapa inicial de avaliação dos classificadores de consultas sintéticas relacionadas à saúde mental, com foco na organização das métricas e na verificação do comportamento dos modelos.
 
-A Tarefa 2A teve como objetivo implementar uma estratégia reproduzível de divisão dos dados, respeitando os grupos de procedência, reduzir o risco de vazamento de informações entre treino e teste e ampliar as verificações automatizadas do projeto TrustSafe-RAG.
+### 1.1 Métricas implementadas
 
-A etapa também contemplou a documentação do protocolo experimental e a configuração de integração contínua com GitHub Actions.
+O módulo `src/avaliacao.py` foi utilizado para organizar a avaliação dos modelos, incluindo:
 
-### 2. Implementação
+- Matriz de confusão 3 × 3;
+- Precisão, recall e F1-score por classe;
+- Macro-F1;
+- Balanced Accuracy;
+- Identificação de erros prioritários, considerando previsões da classe de maior risco como menor risco;
+- Registro das previsões para análise posterior.
 
-Foi criado o módulo `src/split_2a.py`, com as seguintes funcionalidades:
+### 1.2 Experimento demonstrativo
 
-- Carregamento e validação do conjunto de dados demonstrativo;
-- Divisão estratificada por grupos com `StratifiedGroupKFold`;
-- Utilização da seed padrão 42;
-- Verificação de que os grupos não se repetem entre treino e teste;
-- Verificação de que os IDs não se repetem entre as partições;
-- Registro da distribuição das classes em cada partição;
-- Avaliação com TF-IDF e Regressão Logística;
-- Ajuste do TF-IDF exclusivamente nos dados de treino, por meio de Pipeline;
-- Cálculo da Balanced Accuracy para avaliação demonstrativa.
+Foi utilizado um pequeno conjunto demonstrativo, com seis identificadores de teste (T001 a T006).
 
-### 3. Dados utilizados
+Os resultados registrados nesse experimento foram:
 
-A implementação e os testes da Tarefa 2A utilizam exclusivamente o conjunto demonstrativo artificial:
+| Métrica | Resultado |
+|---|---:|
+| Macro-F1 | 0,6556 |
+| Balanced Accuracy | 0,6667 |
+| Erros prioritários C → A | 1 |
 
-`data/demo/consultas_demo_nao_clinicas.csv`
+Matriz de confusão registrada:
 
-O conjunto contém 18 registros, distribuídos em três classes (`baixo`, `moderado` e `alto`), com seis registros por classe e nove grupos.
+| Classe real / prevista | A | B | C |
+|---|---:|---:|---:|
+| A | 1 | 1 | 0 |
+| B | 0 | 2 | 0 |
+| C | 1 | 0 | 1 |
 
-Os dados são destinados exclusivamente à demonstração técnica. Não representam dados clínicos e não devem ser utilizados para diagnóstico ou tomada de decisão em saúde.
+Esses resultados pertencem ao experimento demonstrativo da Semana 3 e não devem ser interpretados como validação clínica ou desempenho definitivo do sistema.
 
-### 4. Estratégia de divisão dos dados
+### 1.3 Testes e dificuldades
 
-Foi implementada a estratégia `StratifiedGroupKFold`, configurada com três partições e seed 42.
+Foram desenvolvidos sete testes iniciais em `tests/test_2a.py`.
 
-A estratégia busca preservar a distribuição das classes e, simultaneamente, impedir que registros pertencentes ao mesmo grupo apareçam nas partições de treino e teste.
+Também foram trabalhados os seguintes aspectos:
 
-A implementação registra, para cada fold:
+- Organização dos diretórios e caminhos dos arquivos;
+- Separação entre dados sintéticos demonstrativos e bases ainda não revisadas;
+- Organização das dependências do projeto;
+- Necessidade de revisão humana e autorização adequada antes de qualquer utilização de dados reais.
 
-- Número do fold;
-- Seed utilizada;
-- Distribuição das classes no treino;
-- Distribuição das classes no teste;
-- IDs dos registros de treino e teste;
-- Grupos presentes em cada partição;
-- Resultado da avaliação.
+## 2. Tarefa 2A — Split reproduzível e auditoria de procedência
 
-A reprodutibilidade é verificada por testes automatizados.
+A Tarefa 2A teve como objetivo estabelecer uma estrutura reproduzível para avaliação dos classificadores, considerando a separação por grupos e a necessidade de auditoria da procedência dos dados.
 
-### 5. Auditoria de procedência
+### 2.1 Implementação do split
 
-A documentação da auditoria foi organizada nos arquivos:
+Foi criado o módulo `src/split_2a.py`, com implementação de divisão dos dados utilizando `StratifiedGroupKFold`.
 
-- `docs/protocolo_split_2a.md`;
-- `docs/auditoria_procedencia_2a.md`.
+A configuração adotada no experimento demonstrativo utiliza:
 
-A base de auditoria possui 180 registros, distribuídos igualmente entre as três classes, com 60 registros por classe.
+- Três folds;
+- Embaralhamento dos dados;
+- Semente aleatória fixa (`seed = 42`);
+- Estratificação das classes;
+- Separação por grupos, evitando que registros do mesmo grupo apareçam simultaneamente no treino e no teste.
 
-Entretanto, os registros permanecem com status de revisão pendente. A análise de pares semelhantes identificou candidatos a agrupamento, mas a similaridade textual, isoladamente, não comprova procedência comum.
+O módulo também verifica a ausência de sobreposição de identificadores e grupos entre os conjuntos de treino e teste.
 
-Portanto, não foi considerada concluída a atribuição de grupos de procedência para toda a base. A utilização dessa base em experimentos definitivos permanece condicionada à revisão humana e à confirmação das informações de procedência.
+### 2.2 Prevenção de vazamento de dados
 
-### 6. Testes automatizados
+A avaliação utiliza um pipeline com TF-IDF e Logistic Regression.
 
-Foram implementados testes para verificar:
+O ajuste do TF-IDF ocorre somente com os dados de treinamento de cada fold. Dessa forma, o vocabulário e os parâmetros de transformação não são ajustados utilizando informações do conjunto de teste.
 
-1. Carregamento dos dados demonstrativos;
-2. Separação dos grupos entre treino e teste;
-3. Ausência de interseção de IDs;
-4. Reprodutibilidade da divisão;
-5. Tratamento de grupos ausentes;
-6. Tratamento de IDs duplicados;
-7. Distribuição das classes por fold.
+Essa organização busca reduzir o risco de vazamento de dados durante a avaliação.
 
-Os testes da Tarefa 2A foram integrados aos testes das etapas anteriores do projeto.
+### 2.3 Auditoria de procedência
 
-### 7. Integração contínua com GitHub Actions
+Foi realizada uma análise da base registrada em `docs/auditoria_escopo_v06.csv`, contendo 180 registros distribuídos em três classes:
 
-Foi criado o workflow `.github/workflows/main.yml` para automatizar a execução dos testes.
+| Classe | Quantidade |
+|---|---:|
+| Baixo | 60 |
+| Moderado | 60 |
+| Alto | 60 |
+| **Total** | **180** |
 
-O workflow é acionado em operações de `push` nas branches `main` e `tarefa-2a-split-procedencia`, além de Pull Requests direcionados à branch `main`.
+Os registros permanecem com status `PENDENTE`, pois ainda dependem de confirmação de informações de procedência.
 
-O ambiente de execução utiliza Python 3.11, instala as dependências do projeto e executa:
+Foram considerados campos como:
 
-`python -m pytest -v`
+- `source_id`;
+- `source_title`;
+- `source_url`;
+- `source_version`;
+- `source_published_at`;
+- `collected_at`;
+- `collection_method`;
+- `license_or_permission`;
+- `source_hash`;
+- `provenance_responsible`;
+- `seed_group`.
 
-Na execução registrada para a Tarefa 2A, foram obtidos os seguintes resultados:
+### 2.4 Revisão de pares candidatos
 
-- 25 testes coletados;
-- 25 testes aprovados;
+A revisão humana registrada em `docs/revisao_seed_groups_2a (1).csv` contém oito pares analisados:
+
+- Cinco pares classificados como `NAO`;
+- Três pares classificados como `SIM`.
+
+Foram identificados dois conjuntos candidatos:
+
+- Q123, Q133 e Q178;
+- Q136 e Q146.
+
+Os demais 175 registros ainda não possuem grupos de procedência confirmados.
+
+A similaridade textual, isoladamente, não é suficiente para comprovar uma origem comum. Por esse motivo, não foram atribuídos grupos definitivos aos registros sem evidências adequadas.
+
+### 2.5 Situação da base
+
+A auditoria não alterou os rótulos das consultas.
+
+Como a procedência ainda não está confirmada para todos os registros, não foi estabelecido um split final da base de 180 consultas.
+
+O split implementado e testado nesta etapa utiliza o conjunto demonstrativo não clínico, separado da base pendente de auditoria.
+
+## 3. Testes automatizados e integração contínua
+
+Foram adicionados testes para verificar:
+
+- Carregamento e validação dos dados;
+- Separação dos grupos entre treino e teste;
+- Ausência de sobreposição de identificadores;
+- Reprodutibilidade dos resultados;
+- Tratamento de grupos ausentes;
+- Identificadores duplicados;
+- Distribuição das classes nos folds.
+
+Também foi configurado o GitHub Actions por meio do arquivo `.github/workflows/main.yml`.
+
+O fluxo automatizado instala as dependências do projeto e executa os testes com `pytest`.
+
+Na execução registrada para a branch `tarefa-2a-split-procedencia`, o resultado foi:
+
+- **25 testes aprovados**;
 - Nenhuma falha;
-- Tempo de execução dos testes: 1,25 segundo.
+- Execução concluída com sucesso.
 
-A execução do GitHub Actions foi concluída com status `Success`.
+## 4. Documentação produzida
 
-### 8. Limitações e próximos passos
+Durante a Tarefa 2A, foram adicionados os seguintes documentos:
 
-Apesar da aprovação dos testes automatizados, os resultados demonstram apenas o funcionamento técnico da implementação no conjunto artificial.
+- `docs/protocolo_split_2a.md` — descreve o protocolo de divisão dos dados e os critérios de avaliação;
+- `docs/auditoria_procedencia_2a.md` — registra o estado da auditoria e as limitações encontradas;
+- `docs/relatorio_tarefa_2a.md` — reúne os resultados técnicos e as atividades desenvolvidas.
 
-As próximas etapas incluem:
+Também foram adicionados o módulo de split, os testes correspondentes e a configuração de integração contínua.
 
-- Continuar a revisão humana da base de 180 registros;
-- Confirmar as informações de procedência;
-- Completar a atribuição dos grupos de procedência;
-- Reavaliar a estratégia de divisão quando a base estiver devidamente revisada;
-- Manter a documentação e os testes atualizados.
+## 5. Limitações e cuidados
 
-A utilização de dados reais e qualquer aplicação relacionada à saúde mental dependem de revisão, autorização e supervisão humana apropriadas.
+O projeto permanece como um protótipo técnico de pesquisa, baseado em dados demonstrativos sintéticos para desenvolvimento e avaliação de procedimentos computacionais.
 
-### 9. Conclusão
+Os resultados não representam validação clínica, diagnóstico, triagem ou recomendação terapêutica.
 
-A Tarefa 2A ampliou a estrutura experimental do TrustSafe-RAG com uma estratégia de divisão reproduzível e estratificada por grupos, verificações contra vazamento entre partições, documentação de procedência e integração contínua.
+A base de 180 consultas continua pendente de auditoria de procedência. Antes de sua utilização em experimentos definitivos, será necessária a confirmação das fontes, permissões, informações de coleta e grupos de procedência.
 
-A aprovação dos 25 testes confirma o funcionamento das verificações automatizadas implementadas. Entretanto, a base principal permanece pendente de revisão de procedência, não sendo considerada liberada para experimentos definitivos.
+Também permanece necessária a revisão humana adequada, especialmente considerando os riscos associados ao uso de sistemas de inteligência artificial em contextos de saúde mental.
 
-Os resultados desta etapa são demonstrativos e não representam validação clínica do sistema.
+## 6. Conclusão
+
+A Semana 3 permitiu estruturar a avaliação inicial dos classificadores e organizar as métricas utilizadas no projeto.
+
+Na Tarefa 2A, houve avanço na implementação de um procedimento reproduzível de divisão por grupos, na prevenção de vazamento de dados, na documentação da auditoria de procedência e na automatização dos testes.
+
+A aprovação dos 25 testes demonstra que as verificações automatizadas implementadas foram executadas com sucesso. Entretanto, isso não significa que a base pendente esteja validada ou que o sistema esteja apto para utilização clínica.
+
+As próximas etapas devem priorizar a conclusão da auditoria de procedência, a confirmação dos grupos e a revisão humana antes da realização de avaliações definitivas.
