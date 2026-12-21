@@ -1,6 +1,6 @@
 # Relatório Técnico — Semana 3 e Tarefa 2A
 
-## 1. Semana 3 — Avaliação dos classificadores
+## Semana 3 — Métricas, Verificação e Documentação
 
 Na Semana 3, foi desenvolvida uma etapa inicial de avaliação dos classificadores de consultas sintéticas relacionadas à saúde mental, com foco na organização das métricas e na verificação do comportamento dos modelos.
 
