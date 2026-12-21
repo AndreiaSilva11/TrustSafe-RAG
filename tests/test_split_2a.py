@@ -58,3 +58,24 @@ def test_ids_duplicados_geram_erro():
 
     with pytest.raises(ValueError, match="IDs precisam ser únicos"):
         list(gerar_splits(dados))
+
+
+def test_distribuicao_classes_por_fold():
+    dados = carregar_dados()
+
+    for _, treino, teste in gerar_splits(dados):
+        distribuicao_treino = (
+            treino["risco"].value_counts().reindex(
+                ["baixo", "moderado", "alto"], fill_value=0
+            )
+        )
+        distribuicao_teste = (
+            teste["risco"].value_counts().reindex(
+                ["baixo", "moderado", "alto"], fill_value=0
+            )
+        )
+
+        assert distribuicao_treino.sum() == len(treino)
+        assert distribuicao_teste.sum() == len(teste)
+        assert all(distribuicao_treino > 0)
+        assert all(distribuicao_teste > 0)
