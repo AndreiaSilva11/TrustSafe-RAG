@@ -1,6 +1,8 @@
 # Relatório Técnico — Semana 3 e Tarefa 2A
 
-## Semana 3 — Métricas, Verificação e Documentação
+# PARTE I — Semana 3
+
+## Métricas, Verificação e Documentação
 
 ### 1. Objetivo
 
@@ -93,6 +95,8 @@ As atividades da Semana 3 permitiram desenvolver as métricas de avaliação, es
 A documentação produzida registra as decisões técnicas, os resultados demonstrativos e as limitações identificadas, mantendo a continuidade do projeto condicionada à revisão humana necessária.
 
 ---
+
+# PARTE II — Tarefa 2A
 
 ## Split reproduzível e auditoria de procedência
 
@@ -191,7 +195,7 @@ O fluxo automatizado instala as dependências do projeto e executa os testes com
 
 Na execução registrada para a branch `tarefa-2a-split-procedencia`, o resultado foi:
 
-- **25 testes aprovados**;
+- **25 testes aprovados no projeto**;
 - Nenhuma falha;
 - Execução concluída com sucesso.
 
@@ -200,7 +204,7 @@ Na execução registrada para a branch `tarefa-2a-split-procedencia`, o resultad
 Durante a Tarefa 2A, foram adicionados os seguintes documentos:
 
 - `docs/protocolo_split_2a.md` — descreve o protocolo de divisão dos dados e os critérios de avaliação;
-- `docs/auditoria_procedencia_2a.md` — registra o estado da auditoria e as limitações encontradas;
+- `docs/auditoria_procedencia_2a.md` — registra o estado da auditoria e as limitações encontradas.
 
 Também foram adicionados o módulo de split, os testes correspondentes e a configuração de integração contínua.
 
