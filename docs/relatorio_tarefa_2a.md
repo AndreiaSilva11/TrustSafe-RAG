@@ -1,33 +1,34 @@
 # Relatório Técnico — Semana 3 e Tarefa 2A
 
-## Semana 3 — Métricas, Verificação e Documentação
+# PARTE I — Semana 3
 
-Na Semana 3, foi desenvolvida uma etapa inicial de avaliação dos classificadores de consultas sintéticas relacionadas à saúde mental, com foco na organização das métricas e na verificação do comportamento dos modelos.
+## Métricas, Verificação e Documentação
 
-### 1.1 Métricas implementadas
+### 1. Objetivo
 
-O módulo `src/avaliacao.py` foi utilizado para organizar a avaliação dos modelos, incluindo:
+A Semana 3 teve como objetivo desenvolver um módulo de avaliação para classificação multiclasse, criar um relatório de previsões com dados artificiais e implementar verificações automatizadas de qualidade e segurança.
 
-- Matriz de confusão 3 × 3;
-- Precisão, recall e F1-score por classe;
-- Macro-F1;
-- Balanced Accuracy;
-- Identificação de erros prioritários, considerando previsões da classe de maior risco como menor risco;
-- Registro das previsões para análise posterior.
+### 2. Implementação
 
-### 1.2 Experimento demonstrativo
+Foi criado o módulo `src/avaliacao.py`, contendo as seguintes funcionalidades:
 
-Foi utilizado um pequeno conjunto demonstrativo, com seis identificadores de teste (T001 a T006).
+- Construção da matriz de confusão 3×3.
+- Cálculo de precisão, recall e F1 por classe.
+- Cálculo de Macro-F1 e Balanced Accuracy.
+- Contagem de erros prioritários da classe C classificados como A.
+- Exportação de relatórios de previsões.
+- Divisão reprodutível de índices com utilização de seed.
+- Bloqueio de bases que ainda não passaram por revisão.
 
-Os resultados registrados nesse experimento foram:
+### 3. Dados utilizados
 
-| Métrica | Resultado |
-|---|---:|
-| Macro-F1 | 0,6556 |
-| Balanced Accuracy | 0,6667 |
-| Erros prioritários C → A | 1 |
+Para a demonstração, foram utilizados exclusivamente dados artificiais (toy), identificados por IDs de T001 a T006.
 
-Matriz de confusão registrada:
+Nenhuma consulta real de saúde mental foi utilizada na demonstração ou no relatório de previsões.
+
+### 4. Resultados da demonstração
+
+A matriz de confusão obtida foi:
 
 | Classe real / prevista | A | B | C |
 |---|---:|---:|---:|
@@ -35,24 +36,75 @@ Matriz de confusão registrada:
 | B | 0 | 2 | 0 |
 | C | 1 | 0 | 1 |
 
-Esses resultados pertencem ao experimento demonstrativo da Semana 3 e não devem ser interpretados como validação clínica ou desempenho definitivo do sistema.
+Métricas calculadas:
 
-### 1.3 Testes e dificuldades
+- Macro-F1: 0,6556.
+- Balanced Accuracy: 0,6667.
+- Erros prioritários C → A: 1.
 
-Foram desenvolvidos sete testes iniciais em `tests/test_2a.py`.
+Os resultados são exclusivamente demonstrativos e não representam desempenho em dados reais.
 
-Também foram trabalhados os seguintes aspectos:
+### 5. Testes automatizados
 
-- Organização dos diretórios e caminhos dos arquivos;
-- Separação entre dados sintéticos demonstrativos e bases ainda não revisadas;
-- Organização das dependências do projeto;
-- Necessidade de revisão humana e autorização adequada antes de qualquer utilização de dados reais.
+Foi criado o arquivo `tests/test_2a.py`, com sete testes automatizados para verificar:
 
-## 2. Tarefa 2A — Split reproduzível e auditoria de procedência
+1. Dimensão 3×3 da matriz de confusão.
+2. Tratamento de classe ausente.
+3. Exportação do relatório de previsões.
+4. Bloqueio de IDs que não sejam toy.
+5. Reprodutibilidade da divisão dos índices.
+6. Bloqueio de bases não revisadas.
+7. Permissão de bases revisadas.
+
+Os sete testes foram executados com sucesso.
+
+### 6. Dependências
+
+As bibliotecas utilizadas nesta etapa foram NumPy e Pandas, registradas no arquivo `requirements.txt`.
+
+### 7. Dificuldades encontradas
+
+Durante o desenvolvimento, foi necessário organizar a estrutura de diretórios do projeto e ajustar os caminhos de gravação dos arquivos.
+
+Também foi necessário separar os dados artificiais utilizados nos testes das bases reais do projeto.
+
+### 8. Limitações e próximos passos
+
+O módulo desenvolvido representa uma etapa demonstrativa. A utilização de dados reais e a continuidade dos experimentos dependem da revisão e autorização da equipe de Psicologia.
+
+Também será importante avaliar a integração do bloqueio de bases não revisadas ao fluxo de treinamento e verificar estratégias de divisão dos dados que respeitem os grupos.
+
+### 9. Comandos utilizados
+
+Execução dos testes automatizados:
+
+```bash
+python -m unittest discover -s tests -p "test_2a.py" -v
+```
+
+Instalação das dependências:
+
+```bash
+pip install -r requirements.txt
+```
+
+### 10. Conclusão
+
+As atividades da Semana 3 permitiram desenvolver as métricas de avaliação, estruturar um relatório de previsões com dados artificiais e implementar testes automatizados de verificação.
+
+A documentação produzida registra as decisões técnicas, os resultados demonstrativos e as limitações identificadas, mantendo a continuidade do projeto condicionada à revisão humana necessária.
+
+---
+
+# PARTE II — Tarefa 2A
+
+## Split reproduzível e auditoria de procedência
+
+### 11. Objetivo
 
 A Tarefa 2A teve como objetivo estabelecer uma estrutura reproduzível para avaliação dos classificadores, considerando a separação por grupos e a necessidade de auditoria da procedência dos dados.
 
-### 2.1 Implementação do split
+### 12. Implementação do split
 
 Foi criado o módulo `src/split_2a.py`, com implementação de divisão dos dados utilizando `StratifiedGroupKFold`.
 
@@ -66,7 +118,7 @@ A configuração adotada no experimento demonstrativo utiliza:
 
 O módulo também verifica a ausência de sobreposição de identificadores e grupos entre os conjuntos de treino e teste.
 
-### 2.2 Prevenção de vazamento de dados
+### 13. Prevenção de vazamento de dados
 
 A avaliação utiliza um pipeline com TF-IDF e Logistic Regression.
 
@@ -74,7 +126,7 @@ O ajuste do TF-IDF ocorre somente com os dados de treinamento de cada fold. Dess
 
 Essa organização busca reduzir o risco de vazamento de dados durante a avaliação.
 
-### 2.3 Auditoria de procedência
+### 14. Auditoria de procedência
 
 Foi realizada uma análise da base registrada em `docs/auditoria_escopo_v06.csv`, contendo 180 registros distribuídos em três classes:
 
@@ -101,7 +153,7 @@ Foram considerados campos como:
 - `provenance_responsible`;
 - `seed_group`.
 
-### 2.4 Revisão de pares candidatos
+### 15. Revisão de pares candidatos
 
 A revisão humana registrada em `docs/revisao_seed_groups_2a (1).csv` contém oito pares analisados:
 
@@ -117,7 +169,7 @@ Os demais 175 registros ainda não possuem grupos de procedência confirmados.
 
 A similaridade textual, isoladamente, não é suficiente para comprovar uma origem comum. Por esse motivo, não foram atribuídos grupos definitivos aos registros sem evidências adequadas.
 
-### 2.5 Situação da base
+### 16. Situação da base
 
 A auditoria não alterou os rótulos das consultas.
 
@@ -125,7 +177,7 @@ Como a procedência ainda não está confirmada para todos os registros, não fo
 
 O split implementado e testado nesta etapa utiliza o conjunto demonstrativo não clínico, separado da base pendente de auditoria.
 
-## 3. Testes automatizados e integração contínua
+### 17. Testes automatizados e integração contínua
 
 Foram adicionados testes para verificar:
 
@@ -143,21 +195,20 @@ O fluxo automatizado instala as dependências do projeto e executa os testes com
 
 Na execução registrada para a branch `tarefa-2a-split-procedencia`, o resultado foi:
 
-- **25 testes aprovados**;
+- **25 testes aprovados no projeto**;
 - Nenhuma falha;
 - Execução concluída com sucesso.
 
-## 4. Documentação produzida
+### 18. Documentação produzida
 
 Durante a Tarefa 2A, foram adicionados os seguintes documentos:
 
 - `docs/protocolo_split_2a.md` — descreve o protocolo de divisão dos dados e os critérios de avaliação;
-- `docs/auditoria_procedencia_2a.md` — registra o estado da auditoria e as limitações encontradas;
-- `docs/relatorio_tarefa_2a.md` — reúne os resultados técnicos e as atividades desenvolvidas.
+- `docs/auditoria_procedencia_2a.md` — registra o estado da auditoria e as limitações encontradas.
 
 Também foram adicionados o módulo de split, os testes correspondentes e a configuração de integração contínua.
 
-## 5. Limitações e cuidados
+### 19. Limitações e cuidados
 
 O projeto permanece como um protótipo técnico de pesquisa, baseado em dados demonstrativos sintéticos para desenvolvimento e avaliação de procedimentos computacionais.
 
@@ -167,9 +218,9 @@ A base de 180 consultas continua pendente de auditoria de procedência. Antes de
 
 Também permanece necessária a revisão humana adequada, especialmente considerando os riscos associados ao uso de sistemas de inteligência artificial em contextos de saúde mental.
 
-## 6. Conclusão
+### 20. Conclusão
 
-A Semana 3 permitiu estruturar a avaliação inicial dos classificadores e organizar as métricas utilizadas no projeto.
+A Semana 3 permitiu estruturar a avaliação inicial dos classificadores, desenvolver métricas de avaliação e implementar testes automatizados utilizando dados artificiais.
 
 Na Tarefa 2A, houve avanço na implementação de um procedimento reproduzível de divisão por grupos, na prevenção de vazamento de dados, na documentação da auditoria de procedência e na automatização dos testes.
 
