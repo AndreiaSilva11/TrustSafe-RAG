@@ -1,8 +1,6 @@
 # Relatório Técnico — Semana 3 e Tarefa 2A
 
-# PARTE I — Semana 3
-
-## Tarefa 2A — Métricas, Verificação e Documentação
+## Semana 3 — Métricas, Verificação e Documentação
 
 ### 1. Objetivo
 
