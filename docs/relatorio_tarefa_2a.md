@@ -94,8 +94,6 @@ A documentação produzida registra as decisões técnicas, os resultados demons
 
 ---
 
-# PARTE II — Tarefa 2A
-
 ## Split reproduzível e auditoria de procedência
 
 ### 11. Objetivo
@@ -203,7 +201,6 @@ Durante a Tarefa 2A, foram adicionados os seguintes documentos:
 
 - `docs/protocolo_split_2a.md` — descreve o protocolo de divisão dos dados e os critérios de avaliação;
 - `docs/auditoria_procedencia_2a.md` — registra o estado da auditoria e as limitações encontradas;
-- `docs/relatorio_tarefa_2a.md` — reúne os resultados técnicos e as atividades desenvolvidas.
 
 Também foram adicionados o módulo de split, os testes correspondentes e a configuração de integração contínua.
 
