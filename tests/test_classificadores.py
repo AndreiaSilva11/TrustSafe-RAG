@@ -3,7 +3,7 @@ import unittest
 import pandas as pd
 from sklearn.metrics import balanced_accuracy_score
 
-from src.avaliacao import avaliar_modelo
+from src.avaliacao import avaliar_modelo, exportar_relatorio_previsoes
 from src.classificadores import (
     carregar_dados_demo, dividir_por_grupos, avaliar_classificadores
 )
@@ -77,6 +77,35 @@ class TestClassificadores(unittest.TestCase):
             self.assertEqual(metricas["matriz_confusao"].shape, (3, 3))
             self.assertGreaterEqual(metricas["balanced_accuracy"], 0)
             self.assertLessEqual(metricas["balanced_accuracy"], 1)
+
+    def test_exportacao_tem_colunas_padronizadas(self):
+        import tempfile
+        from pathlib import Path
+
+        resultado = avaliar_classificadores(self.dados, seed=42)
+        previsoes = resultado["previsoes"]
+
+        with tempfile.TemporaryDirectory() as pasta:
+            caminho = Path(pasta) / "previsoes.csv"
+            exportar_relatorio_previsoes(previsoes, caminho)
+
+            arquivo = pd.read_csv(caminho)
+
+        colunas_esperadas = [
+            "ID", "seed_group", "y_true", "y_pred",
+            "modelo", "particao", "semente", "versao"
+        ]
+
+        self.assertEqual(arquivo.columns.tolist(), colunas_esperadas)
+        self.assertEqual(len(arquivo), len(previsoes))
+
+    def test_exportacao_rejeita_id_nao_toy(self):
+        resultado = avaliar_classificadores(self.dados, seed=42)
+        previsoes = resultado["previsoes"].copy()
+        previsoes.loc[previsoes.index[0], "ID"] = "Q001"
+
+        with self.assertRaises(ValueError):
+            exportar_relatorio_previsoes(previsoes, "previsoes.csv")
 
 
 if __name__ == "__main__":
