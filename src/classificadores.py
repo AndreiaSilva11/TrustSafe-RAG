@@ -125,14 +125,14 @@ def avaliar_classificadores(dados=None, seed=SEED_PADRAO, fold_teste=0):
 
         for (_, linha), predicao in zip(teste.iterrows(), predicoes):
             previsoes.append({
-                "id": linha["id"],
-                "grupo": linha["grupo"],
-                "classe_referencia_toy": linha["risco"],
-                "predicao": predicao,
+                "ID": linha["id"],
+                "seed_group": linha["grupo"],
+                "y_true": linha["risco"],
+                "y_pred": predicao,
                 "modelo": nome,
                 "particao": "teste",
-                "seed": seed,
-                "versao_experimento": "classificadores_demo_v1",
+                "semente": seed,
+                "versao": "classificadores_demo_v1",
             })
 
     return {
