@@ -1,16 +1,15 @@
 
 import unittest
 import pandas as pd
+from sklearn.metrics import balanced_accuracy_score
 
 from src.avaliacao import avaliar_modelo
 from src.classificadores import (
     carregar_dados_demo, dividir_por_grupos, avaliar_classificadores
 )
 
-
 class TestMetricasCorrigidas(unittest.TestCase):
     def test_balanced_accuracy_ignora_classe_ausente_no_real(self):
-        # Classe "alto" não aparece em y_real: BA = média dos recalls A e B.
         resultado = avaliar_modelo(
             ["baixo", "baixo", "moderado", "moderado"],
             ["baixo", "moderado", "moderado", "moderado"],
@@ -25,7 +24,33 @@ class TestMetricasCorrigidas(unittest.TestCase):
         )
         self.assertAlmostEqual(resultado["balanced_accuracy"], 2 / 3)
 
+    def test_balanced_accuracy_corresponde_ao_sklearn(self):
+        casos = [
+            (
+                ["baixo", "baixo", "moderado", "moderado"],
+                ["baixo", "moderado", "moderado", "moderado"],
+                ["baixo", "moderado", "alto"],
+            ),
+            (
+                ["baixo", "baixo", "moderado", "moderado", "alto", "alto"],
+                ["baixo", "moderado", "moderado", "moderado", "baixo", "alto"],
+                ["baixo", "moderado", "alto"],
+            ),
+        ]
 
+        for y_real, y_previsto, classes in casos:
+            resultado = avaliar_modelo(
+                y_real,
+                y_previsto,
+                classes=classes,
+            )
+
+            esperado = balanced_accuracy_score(y_real, y_previsto)
+
+            self.assertAlmostEqual(
+                resultado["balanced_accuracy"],
+                esperado,
+            )
 class TestClassificadores(unittest.TestCase):
     def setUp(self):
         self.dados = carregar_dados_demo()
