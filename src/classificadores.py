@@ -14,7 +14,7 @@ from sklearn.model_selection import StratifiedGroupKFold
 from sklearn.pipeline import Pipeline
 from sklearn.svm import LinearSVC
 
-from src.avaliacao import avaliar_modelo
+from src.avaliacao import avaliar_modelo, exportar_relatorio_previsoes
 
 CLASSES = ["baixo", "moderado", "alto"]
 SEED_PADRAO = 42
@@ -153,5 +153,5 @@ if __name__ == "__main__":
         print(metricas["matriz_confusao"])
     saida = Path("data/processed/previsoes_classificadores_demo.csv")
     saida.parent.mkdir(parents=True, exist_ok=True)
-    resultado["previsoes"].to_csv(saida, index=False, encoding="utf-8")
+    exportar_relatorio_previsoes(resultado["previsoes"], saida)
     print(f"\nPrevisões salvas em: {saida}")
