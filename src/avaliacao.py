@@ -104,8 +104,8 @@ def exportar_relatorio_previsoes(dados, caminho):
     import pandas as pd
 
     colunas = [
-        "id", "grupo", "classe_referencia_toy", "predicao",
-        "modelo", "particao", "seed", "versao_experimento"
+        "ID", "seed_group", "y_true", "y_pred",
+        "modelo", "particao", "semente", "versao"
     ]
 
     if not isinstance(dados, pd.DataFrame):
@@ -114,12 +114,12 @@ def exportar_relatorio_previsoes(dados, caminho):
         raise ValueError("Existem colunas obrigatórias ausentes.")
     if dados.empty:
         raise ValueError("O relatório não pode estar vazio.")
-    if not dados["id"].astype(str).str.startswith("T").all():
+    if not dados["ID"].astype(str).str.startswith("T").all():
         raise ValueError("O relatório deve utilizar somente IDs toy.")
 
     dados[colunas].to_csv(caminho, index=False, encoding="utf-8")
-    return caminho
 
+    return caminho
 
 def dividir_indices(quantidade, proporcao_teste=0.2, seed=42):
     """Divisão simples legada por índice."""
