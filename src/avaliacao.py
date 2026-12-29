@@ -2,11 +2,15 @@
 import numpy as np
 import random
 
-
 def avaliar_modelo(y_real, y_previsto, classes=None):
-    """Calcula métricas multiclasse, ignorando classes ausentes no real."""
+    """Calcula métricas multiclasse e expõe seus denominadores."""
     y_real = list(y_real)
     y_previsto = list(y_previsto)
+
+    if len(y_real) != len(y_previsto):
+        raise ValueError("As listas devem ter o mesmo tamanho.")
+    if not y_real:
+        raise ValueError("As listas de dados não podem estar vazias.")
 
     if classes is None:
         observadas = set(y_real) | set(y_previsto)
@@ -17,12 +21,10 @@ def avaliar_modelo(y_real, y_previsto, classes=None):
     else:
         classes = list(classes)
 
-    if len(y_real) != len(y_previsto):
-        raise ValueError("As listas devem ter o mesmo tamanho.")
     if len(classes) != len(set(classes)):
         raise ValueError("As classes não podem ser repetidas.")
-    if not y_real:
-        raise ValueError("As listas de dados não podem estar vazias.")
+    if not classes:
+        raise ValueError("É necessário informar pelo menos uma classe.")
     if any(v not in classes for v in y_real + y_previsto):
         raise ValueError("Foi encontrada uma classe não cadastrada.")
 
@@ -33,17 +35,31 @@ def avaliar_modelo(y_real, y_previsto, classes=None):
         matriz[indices[real], indices[previsto]] += 1
 
     precisao, recall, f1 = [], [], []
+    vp_por_classe, fp_por_classe, fn_por_classe = [], [], []
+    suporte_por_classe = []
+    denominador_precisao_por_classe = []
+    denominador_recall_por_classe = []
     recalls_classes_presentes = []
 
     for i in range(len(classes)):
         vp = int(matriz[i, i])
         fp = int(matriz[:, i].sum() - vp)
         fn = int(matriz[i, :].sum() - vp)
-        suporte = int(matriz[i, :].sum())
 
-        p = vp / (vp + fp) if vp + fp else 0.0
-        r = vp / suporte if suporte else 0.0
+        denominador_precisao = vp + fp
+        suporte = int(matriz[i, :].sum())
+        denominador_recall = suporte
+
+        p = vp / denominador_precisao if denominador_precisao else 0.0
+        r = vp / denominador_recall if denominador_recall else 0.0
         f = 2 * p * r / (p + r) if p + r else 0.0
+
+        vp_por_classe.append(vp)
+        fp_por_classe.append(fp)
+        fn_por_classe.append(fn)
+        suporte_por_classe.append(suporte)
+        denominador_precisao_por_classe.append(denominador_precisao)
+        denominador_recall_por_classe.append(denominador_recall)
 
         precisao.append(float(p))
         recall.append(float(r))
@@ -55,13 +71,11 @@ def avaliar_modelo(y_real, y_previsto, classes=None):
     balanced_accuracy = float(np.mean(recalls_classes_presentes))
     macro_f1 = float(np.mean(f1))
 
-    # Métrica legada da Semana 3: C classificado como A.
     erros_prioritarios_C_para_A = (
         int(matriz[indices["C"], indices["A"]])
         if "C" in indices and "A" in indices else 0
     )
 
-    # Métrica da Semana 4: alto classificado como baixo.
     erros_alto_para_baixo = (
         int(matriz[indices["alto"], indices["baixo"]])
         if "alto" in indices and "baixo" in indices else 0
@@ -70,6 +84,12 @@ def avaliar_modelo(y_real, y_previsto, classes=None):
     return {
         "classes": classes,
         "matriz_confusao": matriz,
+        "vp_por_classe": vp_por_classe,
+        "fp_por_classe": fp_por_classe,
+        "fn_por_classe": fn_por_classe,
+        "suporte_por_classe": suporte_por_classe,
+        "denominador_precisao_por_classe": denominador_precisao_por_classe,
+        "denominador_recall_por_classe": denominador_recall_por_classe,
         "precisao_por_classe": precisao,
         "recall_por_classe": recall,
         "f1_por_classe": f1,
