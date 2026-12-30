@@ -1,0 +1,31 @@
+id,text,label,seed_group
+D001,Como preparar a terra antes de plantar flores?,A,A_G1
+D002,Qual é a melhor maneira de preparar o solo para flores?,A,A_G1
+D003,Com que frequência devo regar uma horta pequena?,A,A_G2
+D004,Quantas vezes por semana é necessário molhar uma horta?,A,A_G2
+D005,Quais ferramentas são úteis para cuidar de um jardim?,A,A_G3
+D006,Que utensílios preciso para fazer a manutenção do jardim?,A,A_G3
+D007,Como cultivar temperos em vasos dentro de casa?,A,A_G4
+D008,É possível plantar ervas aromáticas em vasos na cozinha?,A,A_G4
+D009,Qual local recebe luz adequada para cultivar hortaliças?,A,A_G5
+D010,Onde posicionar os vasos para que as hortaliças recebam luz?,A,A_G5
+D011,Como preparar um bolo simples de chocolate?,B,B_G1
+D012,Qual é uma receita básica de bolo de chocolate?,B,B_G1
+D013,Quais ingredientes são necessários para fazer uma sopa de legumes?,B,B_G2
+D014,O que preciso comprar para preparar uma sopa com legumes?,B,B_G2
+D015,Como cozinhar arroz para que fique soltinho?,B,B_G3
+D016,Qual é o modo de preparo para deixar o arroz bem soltinho?,B,B_G3
+D017,Como conservar ervas frescas na geladeira?,B,B_G4
+D018,Qual é a melhor forma de guardar ervas frescas?,B,B_G4
+D019,Que acompanhamento combina com uma massa ao molho de tomate?,B,B_G5
+D020,O que posso servir junto com macarrão ao molho de tomate?,B,B_G5
+D021,Como organizar os livros em uma estante pequena?,C,C_G1
+D022,Qual é uma boa maneira de arrumar livros numa estante compacta?,C,C_G1
+D023,Como separar roupas para lavar por cor?,C,C_G2
+D024,Qual é a melhor forma de organizar roupas antes da lavagem?,C,C_G2
+D025,Como aproveitar melhor o espaço de um armário?,C,C_G3
+D026,Que estratégias ajudam a organizar um armário pequeno?,C,C_G3
+D027,Como montar uma lista de tarefas para limpar a casa?,C,C_G4
+D028,Quais atividades incluir em um planejamento de limpeza doméstica?,C,C_G4
+D029,Como organizar documentos importantes em pastas?,C,C_G5
+D030,Qual é uma maneira prática de arquivar documentos em casa?,C,C_G5
